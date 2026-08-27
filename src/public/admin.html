@@ -1,0 +1,140 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel Admin — Souza Barbeira</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css?v=14" />
+  <script>
+    tailwind.config = { theme: { extend: { colors: { luxe: { bg:"#0a0a0b", surface:"#151518", card:"#1c1c20", border:"#2a2a30", gold:"#d4af37", amber:"#f5c451", muted:"#8b8b95", text:"#e8e8ec" } }, fontFamily: { display:['"Playfair Display"',"serif"], sans:["Inter","sans-serif"] } } } };
+  </script>
+</head>
+<body class="bg-luxe-bg text-luxe-text font-sans min-h-screen">
+  <header class="border-b border-luxe-border bg-luxe-bg/80 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg overflow-hidden flex items-center justify-center bg-luxe-card border border-luxe-gold/30">
+          <img src="/assets/images/logo.jpeg" alt="Souza Barbeira" class="w-full h-full object-contain p-1" data-fallback="SB" />
+        </div>
+        <div>
+          <h1 class="font-display text-xl sm:text-2xl">Painel <span class="text-luxe-gold">Administrativo</span></h1>
+          <p class="text-xs text-luxe-muted">Gestão de agendamentos</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <div id="userInfo" class="hidden text-right leading-tight">
+          <p class="text-sm font-medium text-luxe-text" id="userName">—</p>
+          <p class="text-xs text-luxe-muted" id="userRole">—</p>
+        </div>
+        <!-- Indicador LIVE (SSE conectado). Escondido por padrao; JS alterna.
+             Botao "Atualizar" removido: o sistema agora opera em Tempo Real. -->
+        <span id="liveIndicator" class="hidden live-indicator" title="">
+          <span class="live-dot"></span>
+          <span class="live-text">LIVE</span>
+        </span>
+        <button id="logoutBtn" class="btn-ghost text-sm">Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+    <!-- BARRA DE PESQUISA + EXPORT (acima dos filtros, alinhada à direita) -->
+    <section class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between mb-4">
+      <!-- Busca global com Debounce + spinner sutil -->
+      <div class="relative flex-1 max-w-xl">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-luxe-muted pointer-events-none">
+          <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>
+        </svg>
+        <input id="searchInput" type="search" placeholder="Buscar por cliente, telefone ou serviço…"
+          class="form-input pl-9 pr-9 w-full" aria-label="Buscar agendamentos" />
+        <!-- Spinner sutil mostrado durante o debounce/fetch -->
+        <svg id="searchSpinner" class="hidden btn-spinner absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-luxe-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-6.219-8.56" stroke-linecap="round"/></svg>
+      </div>
+      <button id="exportBtn" type="button" class="btn-ghost text-sm flex items-center gap-2" aria-label="Exportar relatório CSV">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>
+        </svg>
+        Exportar Relatório
+      </button>
+    </section>
+
+    <!-- FILTROS -->
+    <section class="bg-luxe-surface rounded-2xl border border-luxe-border p-4 sm:p-5 mb-5">
+      <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <h2 class="text-sm uppercase tracking-wider text-luxe-muted font-semibold">Filtros</h2>
+        <div class="flex items-center gap-1.5">
+          <button id="todayBtn" type="button" class="px-2.5 py-1 text-xs rounded-md border border-luxe-border text-luxe-muted hover:text-luxe-gold hover:border-luxe-gold/50 transition">Hoje</button>
+          <button id="tomorrowBtn" type="button" class="px-2.5 py-1 text-xs rounded-md border border-luxe-border text-luxe-muted hover:text-luxe-gold hover:border-luxe-gold/50 transition">Amanhã</button>
+          <button id="allBtn" type="button" class="px-2.5 py-1 text-xs rounded-md border border-luxe-border text-luxe-muted hover:text-luxe-gold hover:border-luxe-gold/50 transition">Próximos 30 dias</button>
+        </div>
+      </div>
+      <div class="grid sm:grid-cols-4 gap-3 items-end">
+        <div>
+          <label class="form-label">Data</label>
+          <input id="fDate" type="date" class="form-input" />
+          <p id="dateHint" class="text-xs text-luxe-gold mt-1 hidden">Modo: próximos 30 dias</p>
+        </div>
+        <div>
+          <label class="form-label">Barbeiro</label>
+          <select id="fBarber" class="form-input">
+            <option value="">Todos</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Status</label>
+          <select id="fStatus" class="form-input">
+            <option value="">Todos</option>
+            <option value="draft">Rascunho (Aguardando Pix)</option>
+            <option value="pending">Pendente</option>
+            <option value="confirmed">Confirmado</option>
+            <option value="completed">Concluído</option>
+            <option value="cancelled">Cancelado</option>
+          </select>
+        </div>
+        <button id="clearBtn" class="btn-ghost w-full">Limpar filtros</button>
+      </div>
+    </section>
+
+    <!-- STATS — Grid assimétrico: 5 cards de status + 1 card de Faturamento em destaque (col-span-2) -->
+    <section id="statsBar" class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-3 mb-5">
+      <!-- preenchido por JS -->
+    </section>
+
+    <!-- TABELA -->
+    <section class="bg-luxe-surface rounded-2xl border border-luxe-border overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-luxe-card text-xs uppercase tracking-wider text-luxe-muted">
+            <tr>
+              <th class="text-left px-4 py-3">Cliente</th>
+              <th class="text-left px-4 py-3 hidden sm:table-cell">Contato</th>
+              <th class="text-left px-4 py-3">Serviço</th>
+              <th class="text-left px-4 py-3 hidden md:table-cell">Barbeiro</th>
+              <th class="text-left px-4 py-3">Horário</th>
+              <th class="text-left px-4 py-3">Status Geral</th>
+              <th class="text-right px-4 py-3">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="rowsBody">
+            <tr><td colspan="7" class="px-4 py-10 text-center text-luxe-muted">Carregando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <!-- Paginação: Anterior / Numeração / Próxima (Dark/Gold identity) -->
+      <div id="paginationBar" class="border-t border-luxe-border px-4 py-3 flex items-center justify-between gap-3">
+        <p id="paginationInfo" class="text-xs text-luxe-muted">—</p>
+        <div id="paginationControls" class="flex items-center gap-1"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-luxe-border mt-10">
+    <div class="max-w-7xl mx-auto px-6 py-4 text-center text-xs text-luxe-muted">© Barbearia Souza — Painel administrativo</div>
+  </footer>
+
+  <script src="/js/shared.js?v=2"></script>
+  <script src="/js/admin.js?v=14"></script>
+</body>
+</html>

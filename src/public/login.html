@@ -1,0 +1,64 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login Admin — Souza Barbeira</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css" />
+  <script>
+    tailwind.config = { theme: { extend: { colors: { luxe: { bg:"#0a0a0b", surface:"#151518", card:"#1c1c20", border:"#2a2a30", gold:"#d4af37", amber:"#f5c451", muted:"#8b8b95", text:"#e8e8ec" } }, fontFamily: { display:['"Playfair Display"',"serif"], sans:["Inter","sans-serif"] } } } };
+  </script>
+  <style>
+    body { background: radial-gradient(circle at 50% 0%, #1a1a20 0%, #0a0a0b 55%); }
+    .glass {
+      background: rgba(28,28,32,.7);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+  </style>
+</head>
+<body class="bg-luxe-bg text-luxe-text font-sans min-h-screen flex items-center justify-center px-4">
+
+  <!-- Card de Login -->
+  <div class="w-full max-w-md">
+    <!-- Logo -->
+    <div class="text-center mb-6">
+      <div class="w-16 h-16 rounded-xl overflow-hidden flex items-center justify-center mx-auto shadow-lg shadow-luxe-gold/30 mb-3 bg-luxe-card border border-luxe-gold/30">
+        <img src="/assets/images/logo.jpeg" alt="Souza Barbeira" class="w-full h-full object-contain p-1" data-fallback="SB" />
+      </div>
+      <h1 class="font-display text-3xl font-bold tracking-wide">Souza <span class="text-luxe-gold">Barbeira</span></h1>
+      <p class="text-luxe-muted text-sm mt-1">Acesso ao painel administrativo</p>
+    </div>
+
+    <form id="loginForm" class="glass border border-luxe-border rounded-2xl shadow-2xl p-6 sm:p-8 space-y-5">
+      <div>
+        <label class="form-label" for="username">Usuário</label>
+        <input id="username" type="text" autocomplete="username" class="form-input" placeholder="admin" required autofocus />
+      </div>
+      <div>
+        <label class="form-label" for="password">Senha</label>
+        <div class="relative">
+          <input id="password" type="password" autocomplete="current-password" class="form-input pr-11" placeholder="••••••••" required />
+          <button type="button" id="togglePass" class="absolute inset-y-0 right-0 flex items-center pr-3 text-luxe-muted hover:text-luxe-gold transition" aria-label="Mostrar/ocultar senha">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-5 h-5"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <p id="loginError" class="text-red-400 text-sm hidden"></p>
+
+      <button type="submit" id="submitBtn" class="btn-primary w-full justify-center flex">
+        <span id="submitText">Entrar</span>
+      </button>
+
+      <div class="text-center pt-1">
+        <a href="/" class="text-xs text-luxe-muted hover:text-luxe-gold transition">← Voltar ao site</a>
+      </div>
+    </form>
+  </div>
+
+  <script src="/js/login.js"></script>
+</body>
+</html>

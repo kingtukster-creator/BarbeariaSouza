@@ -1,0 +1,190 @@
+// =============================================================
+// Prisma Schema - Sistema de Agendamento para Barbearia Premium
+// Banco: SQLite (arquivo local persistente em prisma/dev.db)
+// =============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// NOTE: SQLite não suporta `enum` no Prisma. O status é uma String
+// cujos valores validos ("draft" | "pending" | "confirmed" | "completed" | "cancelled")
+// são garantidos em nível de aplicação (ver src/services/appointmentService.ts
+// e src/utils/validators.ts). "draft" é usado pelo fluxo ONLINE (Pix): o
+// agendamento só consome a agenda quando o pagamento é confirmado e o draft
+// é promovido a "pending" via POST /payments/confirm.
+//
+// payment_method aceita tambem "SUBSCRIPTION" — quando o cliente tem um plano
+// VIP ativo e usa sua cota de 1 corte/semana. Nesse caso, payment_status nasce
+// "PAID" (a assinatura cobre o corte) e status nasce "pending" direto.
+
+
+model Service {
+  id               String   @id @default(uuid())
+  title            String
+  price            Float
+  duration_minutes Int
+  description      String
+  // FLAG DE COMBO: indica que este serviço é um "pacote" (ex: Cabelo + Barba).
+  // Pacotes NAO aparecem no modal do Clube VIP (Montar meu Plano) — o cliente
+  // deve escolher "Cabelo" e "Barba" separadamente lá. Mas continuam aparecendo
+  // no wizard de agendamento avulso normal.
+  is_combo         Boolean  @default(false)
+  created_at       DateTime @default(now())
+
+  appointments Appointment[]
+
+  @@map("services")
+}
+
+model Barber {
+  id         String  @id @default(uuid())
+  name       String
+  specialty  String
+  avatar_url String?
+  is_active  Boolean @default(true)
+
+  appointments Appointment[]
+
+  @@map("barbers")
+}
+
+// Usuarios administrativos (login do painel /admin)
+model AdminUser {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  password  String   // hash bcrypt
+  name      String
+  role      String   @default("admin") // "admin" | "manager"
+  is_active Boolean  @default(true)
+  created_at DateTime @default(now())
+
+  @@map("admin_users")
+}
+
+// Clientes do site (login/cadastro publico)
+model Client {
+  id         String   @id @default(uuid())
+  name       String
+  email      String   @unique
+  password   String   // hash bcrypt
+  phone      String?  // preenchido opcionalmente no cadastro
+  // Sistema de Cargos/Role (controle de accesso + Clube VIP via webhook MP).
+  // - "Membro": default, cliente cadastrado sem assinatura VIP ativa.
+  // - "VIP": cliente com assinatura VIP autorizada no MP (webhook seta p/ VIP).
+  // Downgrade automatico de volta para "Membro" se assinatura cancelada/expirada.
+  role        String   @default("Membro")
+  created_at  DateTime @default(now())
+
+  appointments   Appointment[]
+  subscriptions  ClientSubscription[]
+
+  @@map("clients")
+}
+
+model Appointment {
+  id           String           @id @default(uuid())
+  client_name  String
+  client_phone String
+  client_id    String?          // vinculo opcional ao Client logado (anonimo se null)
+  service_id   String
+  barber_id    String
+  start_time   DateTime
+  end_time   DateTime
+  status       String            @default("pending")    // draft | pending | confirmed | completed | cancelled
+  payment_method String          @default("IN_PERSON")  // ONLINE | IN_PERSON | SUBSCRIPTION
+  payment_status String          @default("PENDING")      // PENDING | PAID | REFUNDED
+  quota_week_key  String?                                // "2026-W34" — chave ISO semana p/ controle de quota VIP
+  created_at   DateTime          @default(now())
+
+  service Service @relation(fields: [service_id], references: [id], onDelete: Restrict)
+  barber  Barber  @relation(fields: [barber_id], references: [id], onDelete: Cascade)
+  client  Client? @relation(fields: [client_id], references: [id], onDelete: SetNull)
+
+  // Indices: aceleram consultas de disponibilidade, painel admin e area do cliente
+  // quota_week_key acelera a checagem "ja usou o corte desta semana?" (Clube VIP)
+  @@index([barber_id, start_time, end_time])
+  @@index([start_time])
+  @@index([client_id])
+  @@index([payment_status])
+  @@index([quota_week_key])
+  @@map("appointments")
+}
+
+// Refresh tokens (rotacionaveis) emitidos no login de admin e cliente.
+// Um por sessao; expirados -> removidos em rotina (poderia ser cron job).
+// kind distingue admin/client; subject_id aponta para AdminUser.id ou Client.id
+model RefreshToken {
+  id          String   @id @default(uuid())
+  token       String   @unique
+  kind        String   // "admin" | "client"
+  subject_id  String   // id do AdminUser (kind=admin) ou Client (kind=client)
+  expires_at  DateTime
+  revoked     Boolean  @default(false)
+  created_at  DateTime @default(now())
+
+  @@index([subject_id, kind])
+  @@index([expires_at])
+  @@map("refresh_tokens")
+}
+
+// =============================================================
+// Clube VIP — Planos de Assinatura (Montagem Dinâmica)
+//
+// NOVO FLUXO: o cliente escolhe o ciclo (Mensal ou Trimestral) e marca
+// os serviços que quer incluir na visita semanal (Cabelo, Barba, etc).
+// O backend calcula o preço com descontos (combo + ciclo) e envia ao MP.
+//
+// `plan_cycle` distingue os 2 templates fixos: "MENSAL" ou "TRIMESTRAL".
+// `name` é o label exibido ("VIP Mensal", "VIP Trimestral").
+// `duration_days` é a duração do ciclo (30 ou 90).
+// `discount_pct` é o desconto aplicado quando o ciclo é TRIMESTRAL (ex: 0.10 = 10%).
+// =============================================================
+model SubscriptionPlan {
+  id                    String   @id @default(uuid())
+  name                  String                          // "VIP Mensal" | "VIP Trimestral"
+  plan_cycle            String   @default("MENSAL")     // MENSAL | TRIMESTRAL
+  description           String?
+  duration_days         Int      @default(30)           // 30 (mensal) | 90 (trimestral)
+  discount_pct          Float    @default(0)            // 0.10 = 10% OFF para trimestral
+  is_active             Boolean  @default(true)
+  sort_order            Int      @default(0)
+  created_at            DateTime @default(now())
+
+  subscriptions ClientSubscription[]
+
+  @@map("subscription_plans")
+}
+
+// Assinatura ativa de um cliente.
+// `service_ids` guarda a lista de serviços escolhidos na montagem (JSON).
+// `calculated_price` é o valor final validado pelo backend (com descontos).
+// `mp_preapproval_id` é o ID da preapproval no MP.
+model ClientSubscription {
+  id                  String   @id @default(uuid())
+  client_id           String
+  plan_id             String
+  service_ids         String   @default("[]")           // JSON array de service IDs escolhidos
+  service_names       String   @default("[]")           // JSON array de nomes (auditoria/Frontend)
+  calculated_price    Float                             // valor mensal final (com descontos)
+  mp_preapproval_id   String?  @unique                  // ID da preapproval no MP
+  status              String   @default("pending")      // pending | authorized | cancelled | expired
+  started_at          DateTime @default(now())
+  expires_at          DateTime?
+  cancelled_at        DateTime?
+  mp_init_point       String?
+  created_at          DateTime @default(now())
+
+  client Client @relation(fields: [client_id], references: [id], onDelete: Cascade)
+  plan   SubscriptionPlan @relation(fields: [plan_id], references: [id], onDelete: Restrict)
+
+  @@index([client_id])
+  @@index([plan_id])
+  @@index([status])
+  @@map("client_subscriptions")
+}

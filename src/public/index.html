@@ -1,0 +1,530 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Souza Barbeira — Agende seu horário</title>
+  <meta name="description" content="Agendamento online da Souza Barbeira" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            luxe: { bg:"#0a0a0b", surface:"#151518", card:"#1c1c20", border:"#2a2a30", gold:"#d4af37", amber:"#f5c451", muted:"#8b8b95", text:"#e8e8ec" }
+          },
+          fontFamily: { display:['"Playfair Display"',"serif"], sans:["Inter","sans-serif"] }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="text-luxe-text font-sans antialiased min-h-screen" style="background: transparent;">
+
+  <!-- Background Canvas (feixes dourados elegantes) - fica ATRAS de tudo -->
+  <!-- NUCLEAR FIX: body bg removido (transparent); canvas TEM o bg dark proprio.
+       Canvas z-index:0; conteudo z-index:1 no wrapper. Garantia visual absoluta. -->
+  <canvas id="bgCanvas" aria-hidden="true"
+    style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; display: block; background: #0a0a0b;"></canvas>
+
+  <!-- Wrapper de conteudo: fica ACIMA do canvas (z-index:1) -->
+  <div style="position: relative; z-index: 1;">
+
+  <!-- HEADER -->
+  <header class="border-b border-luxe-border bg-luxe-bg/80 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-lg overflow-hidden flex items-center justify-center shadow-lg shadow-luxe-gold/20 bg-luxe-card border border-luxe-gold/30">
+          <img src="/assets/images/logo.jpeg" alt="Souza Barbeira" class="w-full h-full object-contain p-1" data-fallback="SB" />
+        </div>
+        <div>
+          <h1 class="font-display text-xl sm:text-2xl font-bold tracking-wide">Souza <span class="text-luxe-gold">Barbeira</span></h1>
+          <p class="text-xs text-luxe-muted hidden sm:block">Estilo, navalha e tradição</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Controle de som (mute/unmute) - preferencia salva em localStorage -->
+        <button id="audioToggle" type="button" data-audio-toggle title="Som ativado"
+          class="flex items-center justify-center w-10 h-10 rounded-md border border-luxe-border hover:border-luxe-gold/50 text-luxe-muted hover:text-luxe-gold transition"
+          aria-label="Silenciar" aria-pressed="false">
+          <!-- ICONE: som ativado (alto-falante) -->
+          <svg data-audio-on xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-5 h-5">
+            <path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <!-- ICONE: mudo (alto-falante com X) -->
+          <svg data-audio-off xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-5 h-5 hidden">
+            <path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6"/><path d="M16 9l6 6"/>
+          </svg>
+        </button>
+
+        <!-- Estado: NAO logado -->
+        <button id="openAuthBtn" type="button" class="hidden text-sm px-3 py-1.5 rounded-md bg-gradient-to-br from-luxe-gold to-luxe-amber text-black font-medium">Entrar / Cadastrar</button>
+
+        <!-- Estado: LOGADO (menu dropdown com o nome do cliente) -->
+        <div id="userMenu" class="hidden relative">
+          <button id="userMenuToggle" type="button" class="flex items-center gap-2 text-sm px-3 py-1.5 rounded-md border border-luxe-border hover:border-luxe-gold/50 transition">
+            <span class="w-7 h-7 rounded-full bg-gradient-to-br from-luxe-gold to-luxe-amber flex items-center justify-center text-black font-bold text-xs" id="userAvatar">U</span>
+            <span id="userName" class="text-luxe-text font-medium max-w-[120px] truncate">Olá</span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4 text-luxe-muted"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div id="userMenuDropdown" class="hidden absolute right-0 top-full mt-2 w-56 bg-luxe-card border border-luxe-border rounded-xl shadow-2xl overflow-hidden z-50">
+            <div class="px-4 py-3 border-b border-luxe-border">
+              <p class="text-xs text-luxe-muted">Conectado como</p>
+              <p id="userMenuEmail" class="text-sm text-luxe-text font-medium truncate"></p>
+            </div>
+            <button id="myApptsMenuBtn" type="button" class="w-full flex items-center gap-3 px-4 py-3 text-sm text-luxe-text hover:bg-luxe-surface transition text-left">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4 text-luxe-gold"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              Meus Agendamentos
+            </button>
+            <button id="settingsBtn" type="button" class="w-full flex items-center gap-3 px-4 py-3 text-sm text-luxe-text hover:bg-luxe-surface transition text-left">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4 text-luxe-gold"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              Configurações
+            </button>
+            <button id="logoutBtn" type="button" class="w-full flex items-center gap-3 px-4 py-3 text-sm text-luxe-muted hover:text-red-400 hover:bg-luxe-surface transition text-left border-t border-luxe-border">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+              Sair
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-6 text-center">
+    <h2 class="font-display text-3xl sm:text-5xl font-bold leading-tight">Agende seu horário<br/><span class="text-luxe-gold">em poucos cliques</span></h2>
+    <p class="text-luxe-muted mt-3 max-w-xl mx-auto text-sm sm:text-base">Escolha o serviço, o profissional e o melhor horário. Confirmação instantânea.</p>
+  </section>
+
+  <!-- BANNER DE BOAS-VINDAS (somente para visitantes nao logados) -->
+  <section id="welcomeBanner" class="max-w-4xl mx-auto px-4 sm:px-6 pb-6 hidden">
+    <div class="bg-gradient-to-r from-luxe-surface via-luxe-card to-luxe-surface border border-luxe-gold/30 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row items-center gap-4 shadow-lg">
+      <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-luxe-gold to-luxe-amber flex items-center justify-center shrink-0">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.5" class="w-6 h-6"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M17 11h6"/></svg>
+      </div>
+      <div class="flex-1 text-center sm:text-left">
+        <h3 class="font-display text-xl text-luxe-gold mb-1">Crie sua conta em segundos</h3>
+        <p class="text-sm text-luxe-muted">Agende mais rápido e acompanhe seus horários em um só lugar.</p>
+      </div>
+      <button id="welcomeRegisterBtn" type="button" class="btn-primary whitespace-nowrap">Quero me cadastrar</button>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       CLUBE VIP — Montagem Dinâmica de Plano (Upsell Premium)
+       Tela 1: escolher ciclo (Mensal/Trimestral) → botão "Montar meu Plano"
+       Tela 2 (modal): checkboxes de serviços + totalizador ao vivo
+       ============================================================ -->
+  <section id="vipClubSection" class="max-w-4xl mx-auto px-0 sm:px-4 mb-8">
+    <div class="rounded-2xl border-2 border-luxe-gold/50 bg-gradient-to-br from-luxe-card via-luxe-surface to-luxe-bg p-5 sm:p-8 shadow-2xl shadow-luxe-gold/10 relative overflow-hidden">
+      <div class="absolute -top-20 -right-20 w-60 h-60 bg-luxe-gold/10 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-20 -left-20 w-60 h-60 bg-luxe-amber/5 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="relative flex items-center gap-3 mb-2">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-7 h-7 text-luxe-gold">
+          <path d="M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7z"/>
+        </svg>
+        <div>
+          <h2 class="font-display text-2xl sm:text-3xl text-luxe-gold tracking-wide">Clube <span class="text-luxe-text">VIP</span></h2>
+          <p class="text-xs text-luxe-muted">Monte seu plano. 1 corte por semana. Cancele quando quiser.</p>
+        </div>
+      </div>
+
+      <p class="text-sm text-luxe-muted/80 mb-5 relative">Escolha <span class="text-luxe-gold font-semibold">2 ou mais serviços</span> e ganhe <span class="text-luxe-gold font-semibold">15% OFF</span>. No plano trimestral, <span class="text-luxe-gold font-semibold">+10% extra</span>.</p>
+
+      <div id="plansGrid" class="grid sm:grid-cols-2 gap-4 relative">
+        <div class="skeleton-card h-48"></div>
+        <div class="skeleton-card h-48"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL: Montar Meu Plano (etapa 2 — seleção de serviços + totalizador) -->
+  <div id="planBuilderModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur p-4">
+    <div class="glass-card border border-luxe-gold/40 rounded-2xl shadow-2xl w-full max-w-lg p-6 sm:p-8 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="font-display text-2xl text-luxe-gold">Montar meu Plano</h3>
+          <p id="planBuilderCycle" class="text-xs text-luxe-muted">—</p>
+        </div>
+        <button id="closePlanBuilder" type="button" class="text-luxe-muted hover:text-luxe-text transition p-1" aria-label="Fechar">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-6 h-6"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <p class="text-sm text-luxe-muted mb-4">Selecione os serviços que deseja incluir na sua visita semanal:</p>
+
+      <div id="planBuilderServices" class="space-y-2 mb-5">
+        <!-- checkboxes preenchidos por JS (loadPlanBuilder) -->
+      </div>
+
+      <div id="planBuilderSummary" class="bg-luxe-bg/50 border border-luxe-border rounded-xl p-4 mb-5 text-sm space-y-1">
+        <div class="flex justify-between text-luxe-muted"><span>Subtotal</span><span id="pbSubtotal">R$ 0,00</span></div>
+        <div class="flex justify-between text-emerald-400/80" id="pbComboRow" style="display:none"><span>Combo (15% OFF)</span><span id="pbComboDiscount">-R$ 0,00</span></div>
+        <div class="flex justify-between text-emerald-400/80" id="pbCycleRow" style="display:none"><span>Ciclo Trimestral (10% OFF)</span><span id="pbCycleDiscount">-R$ 0,00</span></div>
+        <div class="flex justify-between text-luxe-gold font-bold text-base pt-2 border-t border-luxe-border mt-2"><span>Valor do seu plano</span><span id="pbTotal">R$ 0,00<span class="text-xs text-luxe-muted font-normal">/mês</span></span></div>
+      </div>
+
+      <button id="confirmPlanBtn" type="button" class="vip-assinar-btn vip-assinar-btn--gold w-full" disabled>
+        Confirmar e Assinar
+      </button>
+      <p class="text-xs text-luxe-muted text-center mt-3">Você será redirecionado para o pagamento seguro do Mercado Pago.</p>
+    </div>
+  </div>
+
+  <!-- WIZARD -->
+  <main class="max-w-4xl mx-auto px-4 sm:px-6 pb-20">
+    <ol id="stepper" class="flex items-center justify-between mb-8 select-none gap-1">
+      <li class="step-item active" data-step="1"><span class="step-dot">1</span><span class="step-label">Serviço</span></li>
+      <li class="step-line"></li>
+      <li class="step-item" data-step="2"><span class="step-dot">2</span><span class="step-label">Profissional</span></li>
+      <li class="step-line"></li>
+      <li class="step-item" data-step="3"><span class="step-dot">3</span><span class="step-label">Data e hora</span></li>
+      <li class="step-line"></li>
+      <li class="step-item" data-step="4"><span class="step-dot">4</span><span class="step-label">Confirmação</span></li>
+    </ol>
+
+    <form id="bookingForm" class="glass-card rounded-2xl shadow-xl border border-luxe-border p-5 sm:p-8" novalidate>
+
+      <!-- STEP 1: Serviços -->
+      <section class="step-panel" data-panel="1">
+        <h3 class="font-display text-2xl mb-1">Escolha o serviço</h3>
+        <p class="text-sm text-luxe-muted mb-5">Toque em um cartão para selecionar.</p>
+        <div id="servicesGrid" class="grid sm:grid-cols-2 gap-4">
+          <div class="skeleton-card"></div><div class="skeleton-card"></div>
+          <div class="skeleton-card"></div><div class="skeleton-card"></div>
+        </div>
+        <div class="flex justify-end mt-6">
+          <button type="button" class="btn-primary step-next" data-next="2" disabled>Continuar →</button>
+        </div>
+      </section>
+
+      <!-- STEP 2: Barbeiros -->
+      <section class="step-panel hidden" data-panel="2">
+        <h3 class="font-display text-2xl mb-1">Escolha o profissional</h3>
+        <p class="text-sm text-luxe-muted mb-5">Conheça nossa equipe.</p>
+        <div id="barbersGrid" class="grid sm:grid-cols-3 gap-4">
+          <div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>
+        </div>
+        <div class="flex justify-between mt-6">
+          <button type="button" class="btn-ghost step-prev" data-prev="1">← Voltar</button>
+          <button type="button" class="btn-primary step-next" data-next="3" disabled>Continuar →</button>
+        </div>
+      </section>
+
+      <!-- STEP 3: Data e Hora -->
+      <section class="step-panel hidden" data-panel="3">
+        <h3 class="font-display text-2xl mb-1">Escolha data e horário</h3>
+        <p class="text-sm text-luxe-muted mb-5">Horários disponíveis em tempo real.</p>
+        <div class="grid sm:grid-cols-2 gap-4 mb-4">
+          <div>
+            <label class="form-label" for="dateInput">Data</label>
+            <input id="dateInput" type="date" class="form-input" />
+            <p id="businessHoursHint" class="text-xs text-luxe-muted mt-1">Horários de funcionamento</p>
+          </div>
+          <div>
+            <label class="form-label">Resumo</label>
+            <div id="summaryBox" class="form-input bg-luxe-card min-h-[44px] flex items-center text-sm text-luxe-muted">—</div>
+          </div>
+        </div>
+        <div>
+          <label class="form-label">Horários disponíveis</label>
+          <div id="slotsGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-2 mt-1">
+            <p class="text-luxe-muted text-sm col-span-full">Selecione uma data para carregar os horários.</p>
+          </div>
+        </div>
+        <div class="flex justify-between mt-6">
+          <button type="button" class="btn-ghost step-prev" data-prev="2">← Voltar</button>
+          <button type="button" class="btn-primary step-next" data-next="4" disabled>Continuar →</button>
+        </div>
+      </section>
+
+      <!-- STEP 4: Dados -->
+      <section class="step-panel hidden" data-panel="4">
+        <h3 class="font-display text-2xl mb-1">Seus dados e confirmação</h3>
+        <p class="text-sm text-luxe-muted mb-5">Revisão final do agendamento.</p>
+
+        <div id="reviewCard" class="bg-luxe-card border border-luxe-border rounded-xl p-5 mb-5 hidden"></div>
+
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label class="form-label" for="clientName">Nome completo</label>
+            <input id="clientName" name="clientName" type="text" class="form-input" placeholder="Ex.: João Silva" autocomplete="name" />
+          </div>
+          <div>
+            <label class="form-label" for="clientPhone">Telefone</label>
+            <input id="clientPhone" name="clientPhone" type="tel" class="form-input" placeholder="(11) 99999-9999" inputmode="tel" maxlength="20" autocomplete="tel" />
+          </div>
+        </div>
+
+        <!-- Escolha do metodo de pagamento -->
+        <div class="mt-5">
+          <label class="form-label mb-2">Como deseja pagar?</label>
+          <div class="grid sm:grid-cols-2 gap-3" id="paymentOptions">
+            <label class="pay-option" data-method="IN_PERSON">
+              <input type="radio" name="payment_method" value="IN_PERSON" class="sr-only" checked />
+              <div class="pay-option-content">
+                <div class="pay-icon">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-5 h-5">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>
+                  </svg>
+                </div>
+                <div class="pay-text">
+                  <p class="pay-title">Pagar no dia</p>
+                  <p class="pay-desc">Acerte no salão na hora do atendimento</p>
+                </div>
+                <div class="pay-check">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="w-4 h-4"><path d="M20 6 9 17l-5-5"/></svg>
+                </div>
+              </div>
+            </label>
+
+            <label class="pay-option" data-method="ONLINE">
+              <input type="radio" name="payment_method" value="ONLINE" class="sr-only" />
+              <div class="pay-option-content">
+                <div class="pay-icon">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-5 h-5">
+                    <rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>
+                  </svg>
+                </div>
+                <div class="pay-text">
+                  <p class="pay-title">Pagar agora no site</p>
+                  <p class="pay-desc">Pix — copia e cola ou QR Code</p>
+                </div>
+                <div class="pay-check">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="w-4 h-4"><path d="M20 6 9 17l-5-5"/></svg>
+                </div>
+              </div>
+            </label>
+          </div>
+
+          <!-- Area do Pix (visivel apenas quando "Pagar agora no site" esta selecionado) -->
+          <div id="pixBox" class="pix-box hidden mt-4" aria-live="polite">
+            <!-- Estado inicial: instrucao (antes de clicar no botao) -->
+            <div id="pixIdle" class="pix-idle">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="w-5 h-5">
+                <path d="M3 3h7v7H3z"/><path d="M14 3h7v7h-7z"/><path d="M14 14h7v7h-7z"/><path d="M3 14h7v7H3z"/>
+              </svg>
+              <p>Clique em <strong>"Gerar Pix e Confirmar"</strong> para gerar o QR Code. O agendamento só será confirmado após o pagamento.</p>
+            </div>
+
+            <!-- Estado de carregamento: skeleton + spinner enquanto aguarda a API -->
+            <div id="pixLoading" class="pix-loading hidden">
+              <div class="pix-qr-skeleton"></div>
+              <div class="pix-cola-skeleton"></div>
+              <p class="pix-loading-text">
+                <svg class="btn-spinner inline-block w-4 h-4 mr-2 align-[-2px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-6.219-8.56" stroke-linecap="round"/></svg>
+                Gerando seu Pix...
+              </p>
+            </div>
+
+            <!-- Estado pronto: QR Code (img) + Copia e Cola + botao copiar -->
+            <div id="pixReady" class="pix-ready hidden">
+              <div class="pix-qr-wrap">
+                <img id="pixQrImg" src="" alt="QR Code Pix" />
+              </div>
+              <div class="pix-cola-wrap">
+                <label for="pixCopiaCola" class="form-label">Pix Copia e Cola</label>
+                <div class="pix-cola-row">
+                  <input id="pixCopiaCola" type="text" readOnly class="form-input pix-cola-input" />
+                  <button type="button" id="pixCopyBtn" class="btn-primary pix-copy-btn" data-copy-target="#pixCopiaCola">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4 inline mr-1 align-[-2px]"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    Copiar
+                  </button>
+                </div>
+              </div>
+              <p id="pixStatus" class="pix-status"></p>
+              <!-- Botao de confirmacao manual: so aparece APOS o QR ser gerado.
+                   Enquanto nao ha webhook de pagamento, o cliente confirma que pagou
+                   e o sistema entao retorna o modal de sucesso final. -->
+              <button type="button" id="pixPaidBtn" class="btn-primary pix-paid-btn hidden">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="w-4 h-4 inline mr-1 align-[-2px]"><path d="M20 6 9 17l-5-5"/></svg>
+                Já fiz o pagamento
+              </button>
+            </div>
+
+            <!-- Estado de erro -->
+            <p id="pixError" class="pix-error hidden"></p>
+            <!-- Botao de retry dentro do estado de erro: reusa o agendamento
+                 ja criado (nao cria um novo) — chama apenas /payments/pix. -->
+            <button type="button" id="pixRetryBtn" class="btn-ghost pix-retry-btn hidden mt-2">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4 inline mr-1 align-[-2px]"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              Tentar gerar o Pix novamente
+            </button>
+          </div>
+        </div>
+
+        <p id="formError" class="text-red-400 text-sm mt-3 hidden"></p>
+
+        <div class="flex justify-between mt-6">
+          <button type="button" class="btn-ghost step-prev" data-prev="3">← Voltar</button>
+          <button type="submit" id="confirmBtn" class="btn-primary" data-text-person="Confirmar Agendamento" data-text-online="Gerar Pix e Confirmar">Confirmar Agendamento</button>
+        </div>
+      </section>
+    </form>
+
+    <!-- SUCCESS MODAL -->
+    <div id="successToast" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur p-4">
+      <div class="glass-card border border-luxe-gold/40 rounded-2xl p-8 max-w-md text-center shadow-2xl">
+        <div class="w-16 h-16 mx-auto rounded-full bg-gradient-to-br from-luxe-gold to-luxe-amber flex items-center justify-center mb-4">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="3" class="w-9 h-9"><path d="M20 6 9 17l-5-5" /></svg>
+        </div>
+        <h3 class="font-display text-2xl text-luxe-gold mb-2">Agendamento Confirmado!</h3>
+        <p id="successMsg" class="text-luxe-muted text-sm mb-5"></p>
+        <button id="closeToast" class="btn-primary">Novo agendamento</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL DE LOGIN/CADASTRO DO CLIENTE -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur p-4">
+    <div class="glass-card border border-luxe-border rounded-2xl shadow-2xl w-full max-w-md p-6 sm:p-8">
+      <div class="flex items-center justify-between mb-5">
+        <h3 id="authTitle" class="font-display text-2xl">Entrar</h3>
+        <button id="closeAuthModal" type="button" class="text-luxe-muted hover:text-luxe-gold transition" aria-label="Fechar">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-6 h-6"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Abas -->
+      <div class="flex bg-luxe-bg rounded-lg p-1 mb-5 border border-luxe-border">
+        <button id="tabLogin" type="button" class="flex-1 py-2 text-sm font-medium rounded-md transition tab-active">Entrar</button>
+        <button id="tabRegister" type="button" class="flex-1 py-2 text-sm font-medium rounded-md transition tab-inactive">Cadastrar</button>
+      </div>
+
+      <!-- FORM LOGIN -->
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="form-label" for="loginEmail">Email</label>
+          <input id="loginEmail" type="email" autocomplete="email" class="form-input" placeholder="voce@email.com" />
+        </div>
+        <div>
+          <label class="form-label" for="loginPassword">Senha</label>
+          <input id="loginPassword" type="password" autocomplete="current-password" class="form-input" placeholder="••••••••" />
+        </div>
+        <p id="loginFormError" class="text-red-400 text-sm hidden"></p>
+        <button type="submit" class="btn-primary w-full">Entrar</button>
+      </form>
+
+      <!-- FORM CADASTRO -->
+      <form id="registerForm" class="space-y-4 hidden">
+        <div>
+          <label class="form-label" for="regName">Nome completo</label>
+          <input id="regName" type="text" autocomplete="name" class="form-input" placeholder="João Silva" />
+        </div>
+        <div>
+          <label class="form-label" for="regEmail">Email</label>
+          <input id="regEmail" type="email" autocomplete="email" class="form-input" placeholder="voce@email.com" />
+        </div>
+        <div>
+          <label class="form-label" for="regPhone">Telefone</label>
+          <input id="regPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" class="form-input" placeholder="(11) 99999-9999" />
+        </div>
+        <div>
+          <label class="form-label" for="regPassword">Senha (mín. 8 caracteres, com maiúscula, número e símbolo)</label>
+          <input id="regPassword" type="password" autocomplete="new-password" class="form-input" placeholder="••••••••" />
+          <div id="pwdStrength" class="pwd-strength hidden">
+            <div class="pwd-strength-bar"><div id="pwdStrengthFill" class="pwd-strength-fill"></div></div>
+            <div class="pwd-strength-label"><span>Força da senha</span><span id="pwdStrengthLabel">—</span></div>
+            <div class="pwd-checks" id="pwdChecks">
+              <span class="pwd-check" data-check="length">8+ chars</span>
+              <span class="pwd-check" data-check="lower">a-z</span>
+              <span class="pwd-check" data-check="upper">A-Z</span>
+              <span class="pwd-check" data-check="number">0-9</span>
+              <span class="pwd-check" data-check="special">!@#</span>
+            </div>
+          </div>
+        </div>
+        <p id="registerFormError" class="text-red-400 text-sm hidden"></p>
+        <button type="submit" class="btn-primary w-full">Criar conta</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIGURAÇÕES (telefone + senha) -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur p-4">
+    <div class="glass-card border border-luxe-border rounded-2xl shadow-2xl w-full max-w-md p-6 sm:p-8">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="font-display text-2xl">Configurações</h3>
+        <button id="closeSettingsModal" type="button" class="text-luxe-muted hover:text-luxe-gold transition" aria-label="Fechar">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-6 h-6"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Sessao 1: Alterar telefone -->
+      <form id="phoneForm" class="space-y-4 mb-6 pb-6 border-b border-luxe-border">
+        <h4 class="font-display text-lg text-luxe-gold">Alterar Telefone</h4>
+        <div>
+          <label class="form-label" for="settingsPhone">Novo Telefone</label>
+          <input id="settingsPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" class="form-input" placeholder="(11) 99999-9999" />
+        </div>
+        <p id="phoneFormError" class="text-red-400 text-sm hidden"></p>
+        <p id="phoneFormOk" class="text-green-400 text-sm hidden"></p>
+        <button type="submit" id="savePhoneBtn" class="btn-primary w-full">Salvar Telefone</button>
+      </form>
+
+      <!-- Sessao 2: Redefinir senha -->
+      <form id="passwordForm" class="space-y-4">
+        <h4 class="font-display text-lg text-luxe-gold">Redefinir Senha</h4>
+        <div>
+          <label class="form-label" for="currentPassword">Senha atual</label>
+          <input id="currentPassword" type="password" autocomplete="current-password" class="form-input" placeholder="••••••••" />
+        </div>
+        <div>
+          <label class="form-label" for="newPassword">Nova senha</label>
+          <input id="newPassword" type="password" autocomplete="new-password" class="form-input" placeholder="••••••••" />
+          <div id="pwdStrengthSettings" class="pwd-strength hidden">
+            <div class="pwd-strength-bar"><div id="pwdStrengthSettingsFill" class="pwd-strength-fill"></div></div>
+            <div class="pwd-strength-label"><span>Força da senha</span><span id="pwdStrengthSettingsLabel">—</span></div>
+          </div>
+        </div>
+        <div>
+          <label class="form-label" for="confirmPassword">Confirmar nova senha</label>
+          <input id="confirmPassword" type="password" autocomplete="new-password" class="form-input" placeholder="••••••••" />
+        </div>
+        <p id="passwordFormError" class="text-red-400 text-sm hidden"></p>
+        <p id="passwordFormOk" class="text-green-400 text-sm hidden"></p>
+        <button type="submit" id="savePasswordBtn" class="btn-primary w-full">Atualizar Senha</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- SEÇÃO MEUS AGENDAMENTOS (cliente logado) -->
+  <section id="myAppointments" class="hidden max-w-4xl mx-auto px-4 sm:px-6 pb-20">
+    <div class="glass-card rounded-2xl shadow-xl border border-luxe-border p-5 sm:p-8">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="font-display text-2xl">Meus Agendamentos</h3>
+        <!-- Botao "Atualizar" removido: a lista agora atualiza em TEMPO REAL via SSE
+             (ver auth.js startClientSSE). Indicador LIVE aparece no canto direito
+             quando a conexao SSE esta ativa. -->
+        <span id="clientLiveIndicator" class="hidden live-indicator" title="">
+          <span class="live-dot"></span>
+          <span class="live-text">LIVE</span>
+        </span>
+      </div>
+      <div id="myApptsList" class="space-y-3">
+        <p class="text-luxe-muted text-sm">Carregando...</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="border-t border-luxe-border mt-10">
+    <div class="max-w-6xl mx-auto px-6 py-6 text-center text-xs text-luxe-muted">
+      © Souza Barbeira — Agendamento online
+      <span class="mx-2 text-luxe-border">·</span>
+      <a href="/login" class="text-luxe-muted/70 hover:text-luxe-muted transition text-[11px]">Área restrita</a>
+    </div>
+  </footer>
+
+  </div><!-- /wrapper de conteudo (acima do canvas) -->
+
+  <script src="/js/shared.js"></script>
+  <script src="/js/background.js"></script>
+  <script src="/js/audio.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

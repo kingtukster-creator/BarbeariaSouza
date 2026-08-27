@@ -1,0 +1,718 @@
+﻿/* ============================================================
+   Estilos do cliente (index) - Dark / Luxe Barber
+   As classes adicionais que nao estao no Tailwind CDN ficam aqui.
+   ============================================================ */
+:root {
+  --gold: #d4af37;
+  --amber: #f5c451;
+}
+
+body { letter-spacing: 0.01em; }
+
+/* Cards selecionaveis (servico / barbeiro / slot) */
+.option-card {
+  cursor: pointer;
+  border: 1px solid #2a2a30;
+  background: #1c1c20;
+  border-radius: 12px;
+  transition: all .18s ease;
+  user-select: none;
+}
+.option-card:hover {
+  border-color: rgba(212,175,55,.55);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0,0,0,.4);
+}
+.option-card.selected {
+  border-color: var(--gold);
+  background: linear-gradient(135deg, rgba(212,175,55,.12), rgba(245,196,81,.05));
+  box-shadow: 0 0 0 1px var(--gold) inset;
+}
+
+/* Slots */
+.slot-btn {
+  padding: .5rem .25rem;
+  border: 1px solid #2a2a30;
+  border-radius: 8px;
+  background: #151518;
+  color: #e8e8ec;
+  font-weight: 600;
+  font-size: .85rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all .15s;
+}
+.slot-btn:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
+.slot-btn.selected { background: var(--gold); color: #0a0a0b; border-color: var(--gold); }
+.slot-btn:disabled { opacity: .25; cursor: not-allowed; text-decoration: line-through; }
+
+/* Botoes primarios / ghost */
+.btn-primary {
+  padding: .65rem 1.4rem;
+  border-radius: 10px;
+  font-weight: 600;
+  color: #0a0a0b;
+  background: linear-gradient(135deg, var(--gold), var(--amber));
+  border: none;
+  transition: all .15s ease;
+}
+.btn-primary:hover:not(:disabled) { filter: brightness(1.05); box-shadow: 0 8px 20px rgba(212,175,55,.25); }
+.btn-primary:disabled { opacity: .35; cursor: not-allowed; }
+.btn-ghost {
+  padding: .65rem 1.2rem;
+  border-radius: 10px;
+  font-weight: 500;
+  color: #8b8b95;
+  background: transparent;
+  border: 1px solid #2a2a30;
+  transition: all .15s ease;
+}
+.btn-ghost:hover { color: #e8e8ec; border-color: #4a4a55; }
+
+/* Inputs */
+.form-label { display:block; font-size:.8rem; font-weight:500; color:#8b8b95; margin-bottom:.3rem; }
+.form-input {
+  width: 100%;
+  padding: .65rem .85rem;
+  background: #151518;
+  border: 1px solid #2a2a30;
+  border-radius: 10px;
+  color: #e8e8ec;
+  font-size: .95rem;
+  outline: none;
+  transition: border-color .15s;
+}
+.form-input:focus { border-color: var(--gold); }
+
+/* Focus ring acessivel para navegadores que nao respeitam outline por cor */
+.form-input:focus-visible,
+.btn-primary:focus-visible,
+.btn-ghost:focus-visible,
+.slot-btn:focus-visible,
+.option-card:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* Mostra links/botoes de teclado sem underline herdado */
+a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+
+/* Medidor de forca de senha */
+.pwd-strength { margin-top:.5rem; }
+.pwd-strength-bar {
+  height: 6px; border-radius: 999px; background: #2a2a30; overflow: hidden;
+}
+.pwd-strength-fill {
+  height: 100%; width: 0%; transition: width .25s ease, background-color .25s ease;
+  background: #2a2a30;
+}
+.pwd-strength-fill.fraca  { background: #f87171; }
+.pwd-strength-fill.media  { background: #f5c451; }
+.pwd-strength-fill.boa    { background: #34d399; }
+.pwd-strength-fill.forte  { background: #d4af37; }
+.pwd-strength-label { font-size:.72rem; color:#8b8b95; margin-top:.25rem; display:flex; justify-content:space-between; }
+.pwd-checks { display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.35rem; }
+.pwd-check {
+  font-size:.7rem; padding:.15rem .5rem; border-radius:999px;
+  border:1px solid #2a2a30; color:#8b8b95; background:#151518;
+}
+.pwd-check.ok { color:#34d399; border-color: rgba(52,211,153,.5); background: rgba(52,211,153,.08); }
+
+/* date input dark fix */
+input[type=date]::-webkit-calendar-picker-indicator {
+  filter: invert(.7) sepia(1) saturate(4) hue-rotate(5deg);
+  cursor: pointer;
+}
+
+/* Stepper */
+.step-item {
+  display:flex; flex-direction:column; align-items:center;
+  flex: 1;
+}
+.step-dot {
+  width: 36px; height: 36px; border-radius: 50%;
+  display:flex; align-items:center; justify-content:center;
+  font-weight: 700; font-size: .85rem;
+  background: #1c1c20; color: #8b8b95;
+  border: 1px solid #2a2a30;
+  transition: all .15s ease;
+}
+.step-label { font-size: .75rem; margin-top:.4rem; color:#8b8b95; }
+.step-item.active .step-dot { background: var(--gold); color: #0a0a0b; border-color: var(--gold); }
+.step-item.active .step-label { color: var(--gold); }
+.step-item.done .step-dot { background: #1c1c20; color: var(--gold); border-color: var(--gold); }
+.step-line { height:1px; flex:1; background:#2a2a30; margin: 19px 6px 0 6px; }
+@media (max-width: 640px) {
+  .step-label { display: none; }
+  .step-line { margin: 19px 4px 0 4px; }
+}
+
+/* Skeleton loaders */
+.skeleton-card {
+  height: 110px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #151518 25%, #1c1c20 37%, #151518 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s infinite;
+}
+@keyframes shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}
+
+/* Painel */
+.step-panel { animation: fadeIn .25s ease; }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Admin */
+.badge {
+  display:inline-flex; align-items:center; gap:.35rem;
+  padding: .25rem .6rem; border-radius: 999px;
+  font-size:.72rem; font-weight:600; letter-spacing:.04em;
+  text-transform: uppercase; border:1px solid;
+  white-space: nowrap;
+}
+/* Status operacional do agendamento */
+.badge-pending   { color:#f5c451; background: rgba(245,196,81,.08); border-color: rgba(245,196,81,.45); }
+.badge-confirmed { color:#34d399; background: rgba(52,211,153,.08); border-color: rgba(52,211,153,.45); }
+.badge-cancelled { color:#f87171; background: rgba(248,113,113,.08); border-color: rgba(248,113,113,.45); }
+.badge-completed { color:#d4af37; background: rgba(212,175,55,.08); border-color: rgba(212,175,55,.45); }
+.badge-draft     { color:#8b8b95; background: rgba(139,139,149,.10); border-color: rgba(139,139,149,.40); }
+
+/* Badges de CARGO do cliente (VIP / Membro) — douro discreto para Membro */
+.badge-vip {
+  color: #d4af37;
+  background: linear-gradient(135deg, rgba(212,175,55,.20), rgba(212,175,55,.08));
+  border-color: rgba(212,175,55,.60);
+  box-shadow: 0 0 0 1px rgba(212,175,55,.15) inset;
+  font-weight: 700;
+}
+.badge-membro {
+  color: #8b8b95;
+  background: rgba(139,139,149,.10);
+  border-color: rgba(139,139,149,.30);
+}
+
+/* Status de PAGAMENTO (cruzamento method x payment_status) —
+   badged intuitivos para o admin bater o olho. */
+/* Pago no site: ONLINE + PAID => VERDE destaque (cliente ja pagou Pix) */
+.badge-paid {
+  color:#34d399;
+  background: linear-gradient(135deg, rgba(52,211,153,.18), rgba(52,211,153,.08));
+  border-color: rgba(52,211,153,.55);
+  box-shadow: 0 0 0 1px rgba(52,211,153,.18) inset;
+}
+/* Aguardando pagamento online: ONLINE + PENDING (draft ainda) => VERMELHO/ALARANJADO destaque */
+.badge-waiting-payment {
+  color:#fb923c;
+  background: linear-gradient(135deg, rgba(251,146,60,.18), rgba(251,146,60,.08));
+  border-color: rgba(251,146,60,.55);
+  box-shadow: 0 0 0 1px rgba(251,146,60,.18) inset;
+}
+/* Ainda nao pago: IN_PERSON + PENDING => AMBAR (cliente vai pagar no salao) */
+.badge-unpaid {
+  color:#f5c451;
+  background: linear-gradient(135deg, rgba(245,196,81,.15), rgba(245,196,81,.06));
+  border-color: rgba(245,196,81,.45);
+}
+/* Pago no salao: IN_PERSON + PAID (pago na hora) => verde claro (distinto do Pix) */
+.badge-paid-salon {
+  color:#a7f3d0;
+  background: rgba(167,243,208,.08);
+  border-color: rgba(167,243,208,.40);
+}
+/* Reembolsado */
+.badge-refunded {
+  color:#94a3b8;
+  background: rgba(148,163,184,.10);
+  border-color: rgba(148,163,184,.40);
+}
+
+/* Tabs do modal de auth */
+.tab-active { background: linear-gradient(135deg, var(--gold), var(--amber)); color: #0a0a0b; }
+.tab-inactive { color: #8b8b95; }
+.badge-dot { width:6px; height:6px; border-radius:50%; background: currentColor; }
+
+.table-row:hover { background: #18181c; }
+
+/* ============================================================
+   Skeleton Loaders — animação de pulso durante fetch
+   ============================================================ */
+.skeleton {
+  display: block;
+  background: linear-gradient(90deg, rgba(42,42,48,0.4) 25%, rgba(60,60,70,0.7) 50%, rgba(42,42,48,0.4) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-pulse {
+  0%   { background-position: 200% 0; opacity: 0.7; }
+  50%  { background-position: -200% 0; opacity: 1; }
+  100% { background-position: -200% 0; opacity: 0.7; }
+}
+
+/* ============================================================
+   Clube VIP — Cards de Planos de Assinatura
+   ============================================================ */
+.vip-plan-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  padding: 1.5rem;
+  border-radius: 1rem;
+  background: rgba(28, 28, 32, 0.8);
+  backdrop-filter: blur(8px);
+  transition: all .25s ease;
+}
+.vip-plan-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px rgba(212, 175, 55, 0.15);
+}
+.vip-plan-card--highlighted {
+  border: 2px solid rgba(212, 175, 55, 0.6);
+  background: linear-gradient(135deg, rgba(212,175,55,0.08) 0%, rgba(28,28,32,0.9) 60%);
+  box-shadow: 0 0 30px rgba(212, 175, 55, 0.12) inset, 0 4px 20px rgba(212, 175, 55, 0.1);
+}
+.vip-plan-card--normal {
+  border: 1px solid rgba(42, 42, 48, 0.8);
+}
+.vip-badge-popular {
+  position: absolute;
+  top: -10px;
+  right: 16px;
+  background: linear-gradient(135deg, #d4af37, #f5c451);
+  color: #0a0a0b;
+  font-size: .65rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  padding: 3px 12px;
+  border-radius: 999px;
+  box-shadow: 0 2px 12px rgba(212, 175, 55, 0.4);
+}
+.vip-feature-list {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.vip-feature-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  font-size: .8rem;
+  color: #8b8b95;
+  line-height: 1.4;
+}
+.vip-feature-list li::before {
+  content: "✓";
+  color: #d4af37;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.vip-assinar-btn {
+  width: 100%;
+  padding: .7rem 1rem;
+  border-radius: .6rem;
+  font-weight: 700;
+  font-size: .875rem;
+  letter-spacing: .03em;
+  transition: all .2s ease;
+  cursor: pointer;
+}
+.vip-assinar-btn--gold {
+  background: linear-gradient(135deg, #d4af37, #f5c451);
+  color: #0a0a0b;
+  border: none;
+}
+.vip-assinar-btn--gold:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 4px 20px rgba(212, 175, 55, 0.4);
+}
+.vip-assinar-btn--ghost {
+  background: transparent;
+  color: #d4af37;
+  border: 1px solid rgba(212, 175, 55, 0.4);
+}
+.vip-assinar-btn--ghost:hover {
+  border-color: rgba(212, 175, 55, 0.8);
+  background: rgba(212, 175, 55, 0.08);
+}
+
+/* ============================================================
+   Plan Builder — Modal de Montagem de Plano (checkboxes)
+   ============================================================ */
+.plan-builder-service {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .75rem;
+  border-radius: .5rem;
+  border: 1px solid rgba(42, 42, 48, 0.8);
+  transition: all .2s ease;
+  cursor: pointer;
+}
+.plan-builder-service:hover {
+  border-color: rgba(212, 175, 55, 0.4);
+  background: rgba(212, 175, 55, 0.04);
+}
+.plan-builder-checkbox {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: #d4af37;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   Indicador LIVE — SSE (Server-Sent Events) conectado no admin
+   ============================================================ */
+.live-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .25rem .6rem;
+  border-radius: 999px;
+  font-size: .65rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  border: 1px solid;
+  font-family: "Inter", sans-serif;
+  transition: all .25s ease;
+}
+/* Estado ativo (SSE conectado) — verde pulsante sutil */
+.live-indicator.live-on {
+  color: #34d399;
+  background: rgba(52,211,153,.10);
+  border-color: rgba(52,211,153,.45);
+  box-shadow: 0 0 8px rgba(52,211,153,.18);
+}
+/* Estado fallback (polling) — âmbar (nao e tempo real real, mas funciona) */
+.live-indicator.live-poll {
+  color: #f5c451;
+  background: rgba(245,196,81,.10);
+  border-color: rgba(245,196,81,.45);
+}
+/* Bolinha verde pulsante */
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+  animation: live-blink 2s ease-in-out infinite;
+}
+.live-poll .live-dot {
+  animation: none;
+  opacity: .6;
+}
+@keyframes live-blink {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: .4; transform: scale(.85); }
+}
+
+/* Pulse de "atualizou agora": indicador cresce e volta (feedback visual sutil) */
+.live-pulse {
+  animation: live-pulse-anim .9s ease-out;
+}
+@keyframes live-pulse-anim {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.18); box-shadow: 0 0 14px rgba(52,211,153,.4); }
+  100% { transform: scale(1); }
+}
+
+/* Botao de toggle de som (mute/unmute) no header */
+#audioToggle {
+  position: relative;
+}
+#audioToggle:hover { background: #18181c; }
+#audioToggle[aria-pressed="true"] {
+  opacity: .7;
+}
+
+/* ============================================================
+   Glassmorphism - cartoes e modais com blur sutil
+   ============================================================ */
+.glass-card {
+  background: rgba(21, 21, 24, 0.72);          /* luxe-surface translucido */
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+/* Fallback se browser nao suporta backdrop-filter */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-card { background: #151518; }
+}
+
+/* ============================================================
+   Hover premium nos cartoes (servico / barbeiro / slot)
+   - escala sutil + brilho dourado na borda
+   ============================================================ */
+.option-card {
+  transform: translateZ(0); /* cria contexto p/ suavizar transform */
+}
+.option-card:hover {
+  transform: translateY(-3px) scale(1.015);
+  border-color: rgba(212, 175, 55, .6);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .45), 0 0 0 1px rgba(212, 175, 55, .25) inset;
+}
+.option-card.selected {
+  border-color: var(--gold);
+  background: linear-gradient(135deg, rgba(212,175,55,.14), rgba(245,196,81,.06));
+  box-shadow: 0 0 0 1px var(--gold) inset, 0 8px 24px rgba(212,175,55,.18);
+}
+
+/* Slots com hover */
+.slot-btn:hover:not(:disabled) {
+  transform: translateY(-1px) scale(1.04);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.slot-btn.selected {
+  background: linear-gradient(135deg, var(--gold), var(--amber));
+  color: #0a0a0b;
+  border-color: var(--gold);
+  box-shadow: 0 4px 14px rgba(212, 175, 55, .35);
+}
+
+/* Botao primario com brilho dourado no hover */
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 8px 22px rgba(212, 175, 55, .35);
+  transform: translateY(-1px);
+}
+.btn-primary:active:not(:disabled) { transform: translateY(0); }
+.btn-ghost:hover { color: #e8e8ec; border-color: #4a4a55; transform: translateY(-1px); }
+
+/* ============================================================
+   Transicao do Wizard (fade-in) - re-disparada via JS removendo
+   e readicionando a classe .step-panel
+   ============================================================ */
+.step-panel { animation: fadeIn .35s ease; }
+.step-panel.fade-in { animation: fadeIn .35s ease; }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================
+   Spinner SVG (btn loading)
+   Uso: <svg class="btn-spinner ..."><path .../></svg>
+   ============================================================ */
+.btn-spinner {
+  animation: spin .7s linear infinite;
+}
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* ============================================================
+   Radio buttons de pagamento (design premium)
+   ============================================================ */
+.pay-option {
+  cursor: pointer;
+  user-select: none;
+  border: 1px solid #2a2a30;
+  background: rgba(28, 28, 32, .5);
+  border-radius: 12px;
+  transition: all .2s ease;
+  overflow: hidden;
+}
+.pay-option:hover {
+  border-color: rgba(212, 175, 55, .5);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .35);
+}
+/* Estado selecionado (quando o radio interno esta checked) */
+.pay-option:has(input:checked) {
+  border-color: var(--gold);
+  background: linear-gradient(135deg, rgba(212,175,55,.12), rgba(245,196,81,.04));
+  box-shadow: 0 0 0 1px var(--gold) inset, 0 8px 20px rgba(212,175,55,.15);
+}
+.pay-option-content {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  padding: .9rem 1rem;
+}
+.pay-icon {
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  background: #151518;
+  border: 1px solid #2a2a30;
+  color: var(--gold);
+  transition: all .2s ease;
+  flex-shrink: 0;
+}
+.pay-option:has(input:checked) .pay-icon {
+  background: linear-gradient(135deg, var(--gold), var(--amber));
+  color: #0a0a0b;
+  border-color: var(--gold);
+}
+.pay-text { flex: 1; min-width: 0; }
+.pay-title {
+  font-weight: 600;
+  color: #e8e8ec;
+  font-size: .92rem;
+}
+.pay-desc {
+  font-size: .76rem;
+  color: #8b8b95;
+  margin-top: .1rem;
+}
+.pay-check {
+  width: 24px; height: 24px;
+  border-radius: 999px;
+  display: flex; align-items: center; justify-content: center;
+  background: #151518;
+  border: 1px solid #2a2a30;
+  color: #8b8b95;
+  transition: all .2s ease;
+  flex-shrink: 0;
+}
+.pay-option:has(input:checked) .pay-check {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #0a0a0b;
+}
+.pay-option:not(:has(input:checked)) .pay-check svg { opacity: 0; }
+.pay-option:has(input:checked) .pay-check svg { opacity: 1; }
+
+/* ============================================================
+   Area do QR Code Pix (visivel quando "Pagar agora no site")
+   - container .pix-box fica logo abaixo das opcoes de pagamento
+   - Skeleton durante o fetch, imagem + Copia e Cola apos pronto
+   ============================================================ */
+.pix-box {
+  border: 1px dashed rgba(212, 175, 55, .45);
+  background: rgba(28, 28, 32, .55);
+  border-radius: 12px;
+  padding: 1rem 1.1rem 1.2rem;
+  animation: fadeIn .25s ease;
+}
+.pix-idle {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  color: #8b8b95;
+  font-size: .85rem;
+}
+.pix-idle svg { color: var(--gold); flex-shrink: 0; }
+.pix-idle strong { color: var(--gold); font-weight: 600; }
+
+.pix-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .9rem;
+  padding: .5rem 0;
+}
+.pix-qr-skeleton {
+  width: 180px; height: 180px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #151518 25%, #1c1c20 37%, #151518 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s infinite;
+}
+.pix-cola-skeleton {
+  width: 100%; height: 42px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #151518 25%, #1c1c20 37%, #151518 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s infinite;
+}
+.pix-loading-text {
+  display: flex; align-items: center;
+  color: #f5c451;
+  font-size: .82rem;
+  font-weight: 500;
+}
+
+.pix-ready {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+.pix-qr-wrap {
+  width: 220px;
+  height: 220px;
+  background: #fff;
+  border-radius: 12px;
+  padding: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(212, 175, 55, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.pix-qr-wrap img {
+  width: 100%;
+  height: 100%;
+  max-width: 200px;
+  max-height: 200px;
+  object-fit: contain;
+  display: block;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+}
+.pix-cola-wrap { width: 100%; }
+.pix-cola-row { display: flex; gap: .5rem; align-items: stretch; }
+.pix-cola-input {
+  flex: 1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: .78rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pix-copy-btn {
+  padding: .55rem .9rem;
+  font-size: .82rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.pix-copy-btn.copied {
+  background: #34d399;
+  color: #0a0a0b;
+}
+.pix-paid-btn {
+  margin-top: .35rem;
+  padding: .65rem 1.4rem;
+  width: 100%;
+  background: linear-gradient(135deg, #34d399, #10b981);
+  color: #0a0a0b;
+  font-weight: 600;
+}
+.pix-paid-btn:hover:not(:disabled) {
+  filter: brightness(1.05);
+  box-shadow: 0 8px 22px rgba(52,211,153,.35);
+  transform: translateY(-1px);
+}
+.pix-retry-btn {
+  width: 100%;
+  margin-top: .5rem;
+}
+.pix-status {
+  font-size: .76rem;
+  color: #8b8b95;
+  text-align: center;
+  margin-top: .1rem;
+}
+.pix-status.paid   { color: #34d399; font-weight: 600; }
+.pix-status.pending { color: #f5c451; }
+.pix-error {
+  color: #f87171;
+  font-size: .82rem;
+  margin-top: .5rem;
+}
